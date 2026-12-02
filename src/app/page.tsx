@@ -9,12 +9,13 @@ import { supabase } from "@/lib/supabase";
 import { hasGuestData } from "@/lib/data/local-repo";
 import { downloadAnonymousData } from "@/lib/data/guest-migration";
 import { hasSeenLanding, resolveEntry } from "@/lib/entry";
+import LoadError, { TRIP_LOAD_ERROR } from "./_components/LoadError";
 
 /** 01 앱 시작. 버튼 없이 로그인·여행 상태를 확인해 홈 / 여행 정보 입력 / 온보딩(첫 방문은 랜딩)으로 보낸다 */
 export default function AppStartPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const { trips, loading: tripLoading } = useTrip();
+  const { trips, loading: tripLoading, error: tripError, refresh: refreshTrips } = useTrip();
   const anonAttempted = useRef(false);
   const [anonFailed, setAnonFailed] = useState(false);
 
@@ -41,6 +42,8 @@ export default function AppStartPage() {
     if (authLoading || tripLoading) return;
     // 익명 세션 정리 중. 성공하면 user가 null로 바뀐 뒤 다시 분기한다
     if (user?.is_anonymous && !anonFailed) return;
+    // 조회 실패를 "여행 없음"으로 보지 않는다. /setup으로 보내면 여행이 중복으로 생길 수 있다
+    if (tripError) return;
     router.replace(
       resolveEntry({
         isLoggedIn: !!user,
@@ -49,7 +52,15 @@ export default function AppStartPage() {
         hasSeenLanding: hasSeenLanding(),
       }),
     );
-  }, [authLoading, tripLoading, user, trips, anonFailed, router]);
+  }, [authLoading, tripLoading, user, trips, tripError, anonFailed, router]);
+
+  if (!authLoading && !tripLoading && tripError && !(user?.is_anonymous && !anonFailed)) {
+    return (
+      <div className="flex h-screen-safe flex-col bg-gray-white">
+        <LoadError message={TRIP_LOAD_ERROR} onRetry={refreshTrips} />
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen-safe flex-col items-center justify-center gap-gap-5 bg-gray-white">
