@@ -64,7 +64,8 @@ export default function SetupScreen({ mode, initialForm, onSave, onSaved, onBack
         {mode === "create" ? "등록해주세요" : "수정해주세요"}
       </h1>
 
-      <div className="mt-12">
+      {/* mb-8: 화면이 낮아 mt-auto 여백이 0이 돼도 배너가 예산 입력에 붙지 않게 최소 간격을 둔다 */}
+      <div className="mt-12 mb-8">
         <TripSetupForm value={form} onChange={setForm} />
       </div>
 
