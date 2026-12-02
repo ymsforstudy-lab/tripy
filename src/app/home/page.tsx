@@ -21,6 +21,7 @@ import TripyCharacter from "@/components/ui/TripyCharacter";
 import { useExchangeRates } from "@/hooks/useExchangeRates";
 import { convertExpensesToBaseCurrency, FALLBACK_RATES } from "@/lib/exchange-rates";
 import type { Expense } from "@/lib/data/types";
+import LoadError, { EXPENSE_LOAD_ERROR, TRIP_LOAD_ERROR } from "../_components/LoadError";
 
 const CATEGORY_LABEL: Record<string, string> = {
   accommodation: "숙소",
@@ -36,7 +37,9 @@ function formatAmount(amount: number) {
 }
 
 function formatDate(dateStr: string) {
-  const d = new Date(dateStr);
+  // new Date("YYYY-MM-DD")는 UTC 자정으로 읽혀 미주 시간대에서 하루 전으로 보인다. 로컬 날짜로 만든다
+  const [year, month0, date] = dateStr.split("-").map(Number);
+  const d = new Date(year, month0 - 1, date);
   const month = d.getMonth() + 1;
   const day = d.getDate();
   const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
@@ -56,21 +59,29 @@ function HomePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { loading: authLoading } = useAuth();
-  const { trip: cachedTrip, trips, loading: tripLoading, refresh: refreshTrip } = useTrip();
+  const { trip: cachedTrip, trips, loading: tripLoading, error: tripError, refresh: refreshTrip } = useTrip();
   const repository = useRepository();
   const { rates } = useExchangeRates();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
-  const [toastVisible, setToastVisible] = useState(false);
+  const [expenseError, setExpenseError] = useState(false);
+  // 다시 시도할 때 올려서 지출을 다시 불러온다
+  const [expenseReload, setExpenseReload] = useState(0);
+  // 지출 등록 후 /home?toast=expense로 들어오면 한 번 띄운다
+  const [toastVisible, setToastVisible] = useState(() => searchParams.get("toast") === "expense");
 
   useEffect(() => {
-    if (searchParams.get("toast") === "expense") {
-      setToastVisible(true);
-      refreshTrip();
-      const timer = setTimeout(() => setToastVisible(false), 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [searchParams, refreshTrip]);
+    if (searchParams.get("toast") !== "expense") return;
+    refreshTrip();
+    // 쿼리를 지워 새로고침·탭 복귀 때 토스트가 다시 뜨지 않게 한다
+    router.replace("/home", { scroll: false });
+  }, [searchParams, refreshTrip, router]);
+
+  useEffect(() => {
+    if (!toastVisible) return;
+    const timer = setTimeout(() => setToastVisible(false), 3000);
+    return () => clearTimeout(timer);
+  }, [toastVisible]);
 
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -80,23 +91,32 @@ function HomePageContent() {
 
     if (!cachedTrip) {
       // 여행이 아예 없으면 04로 보낸다. 지난 여행만 있으면 아래 빈 상태를 보여준다
-      if (trips.length === 0) router.replace("/setup");
+      // 조회 실패는 "여행 없음"이 아니므로 보내지 않는다 (여행 중복 생성 방지)
+      if (trips.length === 0 && !tripError) router.replace("/setup");
       return;
     }
 
+    let cancelled = false;
     async function fetchExpenses() {
       try {
         const data = await repository!.listExpenses(cachedTrip!.id);
+        if (cancelled) return;
         setExpenses(data);
+        setExpenseError(false);
       } catch (err) {
         console.error("지출 내역 조회 실패:", err);
-        setExpenses([]);
+        if (cancelled) return;
+        // 빈 목록으로 보이면 지출이 사라진 것처럼 보이고 예산도 0원 기준으로 계산된다
+        setExpenseError(true);
       }
       setLoading(false);
     }
 
     fetchExpenses();
-  }, [authLoading, tripLoading, repository, cachedTrip, trips.length, router]);
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, tripLoading, repository, cachedTrip, trips.length, tripError, router, expenseReload]);
 
   const filteredExpenses =
     selectedCategories.length > 0
@@ -135,7 +155,33 @@ function HomePageContent() {
     : "";
   const nightsLabel = !trip ? "" : nights === 0 ? "당일치기" : `${nights}박 ${nights + 1}일`;
   const tripName = trip?.title ?? "";
-  const unit = getCurrencyUnit(trip?.currency);
+
+  // 여행·지출을 불러오지 못하면 빈 상태나 0원 대신 에러를 보여준다
+  const loadErrorMessage =
+    !authLoading && !tripLoading && tripError
+      ? TRIP_LOAD_ERROR
+      : !loading && expenseError
+        ? EXPENSE_LOAD_ERROR
+        : null;
+  if (loadErrorMessage) {
+    return (
+      <div className="relative flex min-h-screen-safe w-full flex-col bg-white pb-[84px]">
+        <HomeHeader />
+        <LoadError
+          message={loadErrorMessage}
+          onRetry={
+            loadErrorMessage === TRIP_LOAD_ERROR
+              ? refreshTrip
+              : () => {
+                  setLoading(true);
+                  setExpenseReload((n) => n + 1);
+                }
+          }
+        />
+        <BottomNav />
+      </div>
+    );
+  }
 
   // 지난 여행만 있는 사용자: 진행 중·예정 여행이 없으므로 새 여행 등록을 유도한다
   // 디자인: Figma 「Tripy 2.0 · 홈 빈 상태 시안」 A안 (2026-11-11 확정)
@@ -245,7 +291,8 @@ function HomePageContent() {
                   </div>
                 </div>
                 <span className="text-body-m font-medium text-gray-90">
-                  -{formatAmount(expense.amount)}{unit}
+                  {/* 여행 통화가 아니라 지출을 등록한 통화로 표시한다 */}
+                  -{formatAmount(expense.amount)}{getCurrencyUnit(expense.currency)}
                 </span>
               </div>
             ))}
