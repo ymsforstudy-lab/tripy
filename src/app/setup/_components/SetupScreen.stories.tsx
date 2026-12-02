@@ -25,6 +25,7 @@ const meta = {
     mode: "create",
     initialForm: EMPTY_TRIP_FORM,
     onSave: fn(async (): Promise<string | null> => null),
+    onSaved: fn(),
     onBack: fn(),
   },
 } satisfies Meta<typeof SetupScreen>;

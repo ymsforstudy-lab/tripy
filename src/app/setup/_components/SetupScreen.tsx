@@ -8,26 +8,30 @@ import TripSetupForm from "./TripSetupForm";
 import TripConfirmSheet from "./TripConfirmSheet";
 import InfoBanner from "./InfoBanner";
 import { isTripFormComplete, toTripInput, type TripFormValue } from "../_lib/tripForm";
+import { useSheetHistory } from "../_lib/useSheetHistory";
 
 export type SetupMode = "create" | "edit";
 
 interface SetupScreenProps {
   mode: SetupMode;
   initialForm: TripFormValue;
-  /** 저장하고 이동까지 한다. 실패하면 시트에 보여줄 문구를 돌려준다 */
+  /** 저장만 한다. 실패하면 시트에 보여줄 문구를 돌려준다 */
   onSave: (input: TripInput) => Promise<string | null>;
+  /** 저장 성공 후 이동 (`router.replace`). 시트용 기록을 지운 뒤에 부른다 */
+  onSaved: () => void;
   /** 헤더 뒤로가기. 돌아갈 곳이 없으면 넘기지 않고, 버튼을 숨긴다 */
   onBack?: () => void;
 }
 
 // 04·05 여행 정보 입력 + 06 확인 바텀시트. 입력값은 이 화면 상태로만 들고 있고 `확인`에서만 저장한다.
-export default function SetupScreen({ mode, initialForm, onSave, onBack }: SetupScreenProps) {
+export default function SetupScreen({ mode, initialForm, onSave, onSaved, onBack }: SetupScreenProps) {
   const [form, setForm] = useState<TripFormValue>(initialForm);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // setState 반영 전에 두 번 눌려도 한 번만 저장되게 한다
   const submittingRef = useRef(false);
+  // 시트가 열린 동안 뒤로가기는 시트만 닫는다 (E11)
+  const sheet = useSheetHistory(submittingRef);
 
   const complete = isTripFormComplete(form);
 
@@ -39,12 +43,14 @@ export default function SetupScreen({ mode, initialForm, onSave, onBack }: Setup
     setErrorMessage(null);
 
     const error = await onSave(input);
-    // 성공하면 onSave가 이동시키므로 버튼은 계속 잠가 둔다
     if (error) {
       setErrorMessage(error);
       setSubmitting(false);
       submittingRef.current = false;
+      return;
     }
+    // 이동할 때까지 버튼은 계속 잠가 둔다
+    sheet.leave(onSaved);
   };
 
   return (
@@ -69,14 +75,14 @@ export default function SetupScreen({ mode, initialForm, onSave, onBack }: Setup
         disabled={!complete}
         onClick={() => {
           setErrorMessage(null);
-          setSheetOpen(true);
+          sheet.show();
         }}
       />
 
       <TripConfirmSheet
-        open={sheetOpen}
+        open={sheet.open}
         value={form}
-        onEdit={() => setSheetOpen(false)}
+        onEdit={sheet.hide}
         onConfirm={handleConfirm}
         submitting={submitting}
         errorMessage={errorMessage}
