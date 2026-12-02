@@ -25,6 +25,7 @@ const meta = {
     mode: "create",
     initialForm: EMPTY_TRIP_FORM,
     onSave: fn(async (): Promise<string | null> => null),
+    onBack: fn(),
   },
 } satisfies Meta<typeof SetupScreen>;
 
@@ -33,6 +34,11 @@ type Story = StoryObj<typeof meta>;
 
 /** 새 여행 등록 (04) */
 export const Create: Story = {};
+
+/** 돌아갈 곳이 없을 때(여행이 없는 로그인 사용자의 첫 진입): 뒤로가기 버튼을 숨긴다 */
+export const NoBack: Story = {
+  args: { onBack: undefined },
+};
 
 /** 여행 정보 수정: 저장된 값이 채워진 05 상태로 열린다 (Figma 미반영: 제목 문구) */
 export const Edit: Story = {

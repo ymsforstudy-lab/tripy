@@ -7,5 +7,6 @@ export default async function LegacyEditRegionPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  redirect(`/setup?tripId=${id}`);
+  // 11 상세의 수정 아이콘과 같게 저장 후 상세로 돌아간다 (docs/flow-v2.md §5)
+  redirect(`/setup?tripId=${id}&from=${encodeURIComponent(`/travels/${id}`)}`);
 }

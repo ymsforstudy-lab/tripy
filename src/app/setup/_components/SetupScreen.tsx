@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import Header from "@/components/ui/Header";
 import BottomCTA from "@/components/ui/BottomCTA";
 import type { TripInput } from "@/lib/data/types";
@@ -17,11 +16,12 @@ interface SetupScreenProps {
   initialForm: TripFormValue;
   /** 저장하고 이동까지 한다. 실패하면 시트에 보여줄 문구를 돌려준다 */
   onSave: (input: TripInput) => Promise<string | null>;
+  /** 헤더 뒤로가기. 돌아갈 곳이 없으면 넘기지 않고, 버튼을 숨긴다 */
+  onBack?: () => void;
 }
 
 // 04·05 여행 정보 입력 + 06 확인 바텀시트. 입력값은 이 화면 상태로만 들고 있고 `확인`에서만 저장한다.
-export default function SetupScreen({ mode, initialForm, onSave }: SetupScreenProps) {
-  const router = useRouter();
+export default function SetupScreen({ mode, initialForm, onSave, onBack }: SetupScreenProps) {
   const [form, setForm] = useState<TripFormValue>(initialForm);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -49,7 +49,8 @@ export default function SetupScreen({ mode, initialForm, onSave }: SetupScreenPr
 
   return (
     <div className="flex min-h-screen-safe flex-col bg-surface-default pb-28">
-      <Header onBack={() => router.back()} />
+      {/* 버튼이 없어도 제목 위치가 바뀌지 않게 헤더 높이(64px)만큼 비워 둔다 */}
+      {onBack ? <Header onBack={onBack} /> : <div aria-hidden className="h-16" />}
 
       <h1 className="mt-4 px-4 py-1 text-title-xl font-semibold text-text-strong">
         {mode === "create" ? "떠날 여행을" : "여행 정보를"}

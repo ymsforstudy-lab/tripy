@@ -3,12 +3,14 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import LoadingScreen from "@/components/ui/LoadingScreen";
+import { useAuth } from "@/contexts/AuthContext";
 import { useTrip } from "@/contexts/TripContext";
 import { useRepository } from "@/hooks/useRepository";
 import { RepositoryError } from "@/lib/data/repository";
 import type { Trip } from "@/lib/data/types";
 import SetupScreen from "./_components/SetupScreen";
 import { EMPTY_TRIP_FORM, fromTrip } from "./_lib/tripForm";
+import { useCanGoBack } from "./_lib/useCanGoBack";
 
 // /setup            새 여행 등록 (createTrip)
 // /setup?tripId=…   여행 정보 수정 (updateTrip). 진입점은 여행 상세(C 담당)가 연결한다
@@ -42,13 +44,25 @@ function saveErrorMessage(e: unknown) {
 
 function CreateTrip() {
   const router = useRouter();
-  const { refresh } = useTrip();
+  const { user } = useAuth();
+  const { trips, refresh } = useTrip();
   const repo = useRepository();
+  const canGoBack = useCanGoBack();
+
+  // 앱 안 기록이 없으면(/·온보딩에서 replace로 들어옴, 주소 직접 입력) 뒤로가기가 앱 밖으로 나가므로 대신 보낼 곳.
+  // 여행이 없는 로그인 사용자는 갈 곳이 없어 버튼을 숨긴다 (2026-12-02 결정, E10)
+  const fallback = trips.length > 0 ? "/home" : !user ? "/onboarding" : null;
+  const onBack = canGoBack
+    ? () => router.back()
+    : fallback
+      ? () => router.replace(fallback)
+      : undefined;
 
   return (
     <SetupScreen
       mode="create"
       initialForm={EMPTY_TRIP_FORM}
+      onBack={onBack}
       onSave={async (input) => {
         // 로그인은 Supabase, 게스트는 localStorage 저장소. null은 인증 로딩 중일 때뿐이다
         if (!repo) return LOADING_MESSAGE;
@@ -69,6 +83,7 @@ function EditTrip({ tripId, returnTo }: { tripId: string; returnTo: string }) {
   const router = useRouter();
   const { refresh } = useTrip();
   const repo = useRepository();
+  const canGoBack = useCanGoBack();
   const [loaded, setLoaded] = useState<{ id: string; trip: Trip | null; error?: boolean } | null>(null);
 
   useEffect(() => {
@@ -99,6 +114,8 @@ function EditTrip({ tripId, returnTo }: { tripId: string; returnTo: string }) {
       key={loaded.trip.id}
       mode="edit"
       initialForm={fromTrip(loaded.trip)}
+      // 기록이 없으면(주소 직접 입력 등) 저장 후 돌아갈 곳으로 보낸다
+      onBack={canGoBack ? () => router.back() : () => router.replace(returnTo)}
       onSave={async (input) => {
         if (!repo) return LOADING_MESSAGE;
         try {
