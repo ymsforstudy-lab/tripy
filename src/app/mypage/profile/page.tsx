@@ -135,7 +135,7 @@ export default function ProfileEditPage() {
         if (error) throw error;
       }
 
-      router.push("/mypage");
+      router.replace("/mypage");
       router.refresh();
     } finally {
       setLoading(false);
