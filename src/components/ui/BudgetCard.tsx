@@ -67,7 +67,10 @@ export default function BudgetCard({
             <div className="flex flex-1 flex-col gap-1.5">
               <span className="text-body-m leading-default text-gray-80">남은 금액</span>
               <div className="flex items-baseline gap-0.5 font-bold">
-                {isOver ? (
+                {totalBudget <= 0 ? (
+                  // 예산이 없으면 남은 금액을 계산하지 않는다 (1.x 예산 0원 여행, 2026-12-02 결정)
+                  <span className="text-title-m text-gray-90">-</span>
+                ) : isOver ? (
                   <span className="text-title-m text-danger-50">예산 초과</span>
                 ) : (
                   <>
