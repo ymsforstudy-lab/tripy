@@ -72,7 +72,9 @@ function ExpensePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const expenseId = searchParams.get("expenseId");
-  const from = searchParams.get("from") || "/home";
+  // 돌아갈 화면. 앱 안 경로만 받는다 (외부 주소로 보내지 않게)
+  const fromParam = searchParams.get("from");
+  const from = fromParam && fromParam.startsWith("/") && !fromParam.startsWith("//") ? fromParam : "/home";
   const isEditMode = !!expenseId;
 
   const { user, loading: authLoading } = useAuth();
@@ -243,7 +245,8 @@ function ExpensePageContent() {
   return (
     <div className="relative flex min-h-screen-safe flex-col bg-white">
       <Header
-        onBack={() => router.back()}
+        // 바로 들어온 경우(기록 없음)에도 들어온 화면(기본 홈)으로 가도록 back 대신 replace
+        onBack={() => router.replace(from)}
         title={isEditMode ? "경비 수정" : "경비 등록"}
         onClose={() => router.replace(from)}
       />

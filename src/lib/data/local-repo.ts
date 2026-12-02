@@ -49,6 +49,18 @@ export function importGuestData(trips: Trip[], expenses: Expense[]) {
   });
 }
 
+// 1.x 비로그인 데모 지출 (더미 여행에 붙어 있어 옮기지 않고 지운다, docs/flow-v2.md §5)
+const LEGACY_DEMO_EXPENSES_KEY = "tripy_dummy_expenses";
+
+/** 1.x 데모 지출을 지운다. 01 앱 시작에서 호출한다 */
+export function clearLegacyDemoData() {
+  try {
+    window.localStorage.removeItem(LEGACY_DEMO_EXPENSES_KEY);
+  } catch {
+    // 저장소에 접근할 수 없으면 지울 것도 없다
+  }
+}
+
 export function clearGuestData() {
   try {
     window.localStorage.removeItem(STORAGE_KEY);

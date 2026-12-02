@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTrip } from "@/contexts/TripContext";
 import { supabase } from "@/lib/supabase";
-import { hasGuestData } from "@/lib/data/local-repo";
+import { clearLegacyDemoData, hasGuestData } from "@/lib/data/local-repo";
 import { downloadAnonymousData } from "@/lib/data/guest-migration";
 import { hasSeenLanding, resolveEntry } from "@/lib/entry";
 import LoadError, { TRIP_LOAD_ERROR } from "./_components/LoadError";
@@ -18,6 +18,11 @@ export default function AppStartPage() {
   const { trips, loading: tripLoading, error: tripError, refresh: refreshTrips } = useTrip();
   const anonAttempted = useRef(false);
   const [anonFailed, setAnonFailed] = useState(false);
+
+  // 1.x 데모 지출은 실제 여행이 아니므로 옮기지 않고 지운다 (docs/flow-v2.md §5)
+  useEffect(() => {
+    clearLegacyDemoData();
+  }, []);
 
   // 1.x 익명 세션: 여행·지출을 기기로 내려받고 로그아웃한다 (docs/flow-v2.md §5).
   // 실패하면 세션을 유지하고 다음 실행 때 다시 시도한다. 서버 데이터는 지우지 않는다.

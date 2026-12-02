@@ -41,7 +41,8 @@ export default function Header({ onBack, title, onClose, rightAction }: HeaderPr
           </svg>
         </button>
       ) : rightAction ? (
-        <div className="shrink-0">{rightAction}</div>
+        // 제목이 없어도 오른쪽 끝에 붙인다
+        <div className="ml-auto shrink-0">{rightAction}</div>
       ) : (
         title && <div className="size-6 shrink-0" />
       )}
