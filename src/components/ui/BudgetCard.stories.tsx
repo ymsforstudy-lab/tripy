@@ -42,11 +42,11 @@ export const Half: Story = {
   args: { todaySpent: 50000, remaining: 400000, totalBudget: 800000, progressRatio: 0.5 },
 };
 
-/** 예산 초과 — 남은 금액 "예산 초과" 텍스트·danger 색상 확인 */
+/** 예산 초과 — "남은 금액" 옆 [예산 초과] 뱃지, 금액은 초과분(-48,000원)을 danger 색으로 */
 export const OverBudget: Story = {
   args: {
     todaySpent: 50000,
-    remaining: -50000,
+    remaining: -48000,
     totalBudget: 800000,
     progressRatio: 1.06,
   },

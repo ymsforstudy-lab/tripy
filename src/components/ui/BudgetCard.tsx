@@ -1,5 +1,6 @@
 import TripyImage from "@/components/ui/TripyImage";
 import BudgetProgressBar from "@/components/ui/BudgetProgressBar";
+import StatusBadge from "@/components/ui/StatusBadge";
 import { getCurrencyUnit } from "@/lib/constants/currency";
 
 interface BudgetCardProps {
@@ -65,17 +66,20 @@ export default function BudgetCard({
               </div>
             </div>
             <div className="flex flex-1 flex-col gap-1.5">
-              <span className="text-body-m leading-default text-gray-80">남은 금액</span>
+              <div className="flex items-center gap-1">
+                <span className="text-body-m leading-default text-gray-80">남은 금액</span>
+                {/* 초과는 라벨 옆 뱃지로 알리고, 금액 자리에는 초과한 만큼을 보여준다 (2026-12-02 결정) */}
+                {totalBudget > 0 && isOver && <StatusBadge variant="danger" label="예산 초과" />}
+              </div>
               <div className="flex items-baseline gap-0.5 font-bold">
                 {totalBudget <= 0 ? (
                   // 예산이 없으면 남은 금액을 계산하지 않는다 (1.x 예산 0원 여행, 2026-12-02 결정)
                   <span className="text-title-m text-gray-90">-</span>
-                ) : isOver ? (
-                  <span className="text-title-m text-danger-50">예산 초과</span>
                 ) : (
                   <>
-                    <span className="text-title-m text-gray-90">{formatAmount(remaining)}</span>
-                    <span className="text-body-m font-bold leading-default text-gray-90">{unit}</span>
+                    {/* 초과면 remaining이 음수라 "-50,000"으로 보인다 */}
+                    <span className={`text-title-m ${isOver ? "text-danger-50" : "text-gray-90"}`}>{formatAmount(remaining)}</span>
+                    <span className={`text-body-m font-bold leading-default ${isOver ? "text-danger-50" : "text-gray-90"}`}>{unit}</span>
                   </>
                 )}
               </div>
