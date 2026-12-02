@@ -4,7 +4,6 @@ import { useState } from "react";
 import Image from "next/image";
 import CalendarModal from "@/components/ui/CalendarModal";
 import { searchCountries } from "@/lib/country-search";
-import { COUNTRIES } from "@/lib/constants/countries";
 import { CURRENCIES, getCurrencyUnit, type Currency } from "@/lib/constants/currency";
 import {
   formatBudgetSummary,
@@ -68,8 +67,7 @@ export default function TripSetupForm({ value, onChange }: TripSetupFormProps) {
 
 function DestinationInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
-  // 포커스 시 전체 목록, 입력 시 필터 목록
-  const suggestions = value ? searchCountries(value) : COUNTRIES;
+  const suggestions = searchCountries(value);
 
   return (
     <div className="relative">
