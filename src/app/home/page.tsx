@@ -21,6 +21,7 @@ import TripyCharacter from "@/components/ui/TripyCharacter";
 import { useExchangeRates } from "@/hooks/useExchangeRates";
 import { convertExpensesToBaseCurrency, FALLBACK_RATES } from "@/lib/exchange-rates";
 import type { Expense } from "@/lib/data/types";
+import { nightsBetween } from "@/lib/data/dates";
 import LoadError, { EXPENSE_LOAD_ERROR, TRIP_LOAD_ERROR } from "../_components/LoadError";
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -124,15 +125,7 @@ function HomePageContent() {
       : expenses;
 
   const trip = cachedTrip;
-  const nights = trip
-    ? Math.max(
-        0,
-        Math.round(
-          (new Date(trip.end_date).getTime() - new Date(trip.start_date).getTime()) /
-            (1000 * 60 * 60 * 24)
-        )
-      )
-    : 0;
+  const nights = trip ? nightsBetween(trip.start_date, trip.end_date) : 0;
 
   const now = new Date();
   const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -153,7 +146,8 @@ function HomePageContent() {
   const tripDateStr = trip
     ? `${trip.start_date.replace(/-/g, ".")} ~ ${trip.end_date.replace(/-/g, ".")}`
     : "";
-  const nightsLabel = !trip ? "" : nights === 0 ? "당일치기" : `${nights}박 ${nights + 1}일`;
+  // 확인 시트와 같게 "3박4일"로 붙여 쓴다 (docs/flow-v2.md, 2026-12-02 결정)
+  const nightsLabel = !trip ? "" : nights === 0 ? "당일치기" : `${nights}박${nights + 1}일`;
   const tripName = trip?.title ?? "";
 
   // 여행·지출을 불러오지 못하면 빈 상태나 0원 대신 에러를 보여준다
@@ -263,7 +257,8 @@ function HomePageContent() {
           <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16">
             <CircleAlertInfo />
             <span className="text-body-m text-gray-50">
-              아직 등록된 지출 내역이 없어요.
+              {/* 필터 때문에 비었으면 지출이 없는 것처럼 보이지 않게 문구를 나눈다 */}
+              {expenses.length > 0 ? "선택한 카테고리의 지출이 없어요." : "아직 등록된 지출 내역이 없어요."}
             </span>
           </div>
         ) : (
