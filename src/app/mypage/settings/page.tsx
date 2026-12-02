@@ -22,7 +22,7 @@ export default function SettingsPage() {
   const router = useRouter();
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-white">
+    <div className="relative flex min-h-screen-safe flex-col bg-white">
       <Header title="설정" onBack={() => router.back()} />
 
       <div className="flex flex-col">

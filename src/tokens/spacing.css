@@ -6,4 +6,8 @@
   --spacing-gap-5: 16px;   /* gap/5 */
   --spacing-pad-6: 16px;   /* padding/6 */
   --spacing-pad-8: 24px;   /* padding/8 */
+
+  /* ── Component Height ── */
+  --spacing-textarea-reason: 98px;  /* 탈퇴 이유 직접입력 textarea 컨테이너 고정 높이 */
+  --spacing-avatar-icon: 43px;      /* 프로필 기본 아바타 아이콘 이미지 높이 */
 }

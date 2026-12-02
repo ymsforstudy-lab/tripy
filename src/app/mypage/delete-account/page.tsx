@@ -109,7 +109,7 @@ export default function DeleteAccountPage() {
 
           {/* 내용 입력 - 직접입력 선택 시에만 표시 */}
           {selectedReason === "직접입력" && (
-            <div className="relative flex h-[98px] w-full flex-col justify-between rounded-xl border border-gray-30 bg-white px-4 pb-2 pt-4">
+            <div className="relative flex h-textarea-reason w-full flex-col justify-between rounded-xl border border-gray-30 bg-white px-4 pb-2 pt-4">
               <textarea
                 value={content}
                 onChange={(e) => setContent(e.target.value.slice(0, MAX_LENGTH))}

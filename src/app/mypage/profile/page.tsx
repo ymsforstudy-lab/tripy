@@ -185,7 +185,7 @@ export default function ProfileEditPage() {
               <img
                 src="/icons/profile-avatar.svg"
                 alt="profile character"
-                className="h-[43px] w-[48px] object-contain"
+                className="h-avatar-icon w-12 object-contain"
               />
             )}
           </div>

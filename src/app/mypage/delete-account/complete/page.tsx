@@ -7,7 +7,7 @@ export default function DeleteAccountCompletePage() {
   const router = useRouter();
 
   return (
-    <div className="relative min-h-screen bg-white">
+    <div className="relative min-h-screen-safe bg-white">
       {/* 헤더 */}
       <div className="flex items-center justify-between px-4 pb-4 pt-6">
         <div className="size-6 opacity-0" />
@@ -31,7 +31,7 @@ export default function DeleteAccountCompletePage() {
       </div>
 
       {/* 본문 */}
-      <div className="flex flex-col gap-[140px] px-4">
+      <div className="flex flex-col gap-35 px-4">
         {/* 타이틀 */}
         <div className="flex flex-col gap-4">
           <div className="py-1">
