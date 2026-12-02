@@ -30,9 +30,11 @@ export default function DeleteAccountPage() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        await supabase.from("expenses").delete().eq("trip_id",
-          (await supabase.from("trips").select("id").eq("user_id", user.id)).data?.map(t => t.id) ?? []
-        );
+        const { data: trips } = await supabase.from("trips").select("id").eq("user_id", user.id);
+        const tripIds = trips?.map(t => t.id) ?? [];
+        if (tripIds.length > 0) {
+          await supabase.from("expenses").delete().in("trip_id", tripIds);
+        }
         await supabase.from("trips").delete().eq("user_id", user.id);
         await supabase.from("users").delete().eq("id", user.id);
       }
