@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import LoadingScreen from "@/components/ui/LoadingScreen";
 import { useAuth } from "@/contexts/AuthContext";
 import { signInWithGoogle } from "@/lib/auth";
 
@@ -38,6 +39,9 @@ export default function OnboardingPage() {
   const handleGuestBrowse = () => {
     router.replace("/setup");
   };
+
+  // 로그인 확인이 끝나기 전이나 로그인한 사용자에게는 온보딩을 그리지 않는다 (잠깐이라도 보이지 않게)
+  if (loading || user) return <LoadingScreen />;
 
   return (
     <div className="flex h-screen-safe flex-col bg-gray-white">
