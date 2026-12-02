@@ -14,6 +14,12 @@ import { CATEGORY_MAP } from "@/lib/constants/categories";
 import { getCurrencyUnit } from "@/lib/constants/currency";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRepository } from "@/hooks/useRepository";
+import { useExchangeRates } from "@/hooks/useExchangeRates";
+import {
+  convertExpensesToBaseCurrency,
+  FALLBACK_RATES,
+  type ExchangeRates,
+} from "@/lib/exchange-rates";
 import type { Trip, Expense } from "@/lib/data/types";
 import { calcDDay, todayLocal } from "@/lib/data/dates";
 
@@ -60,7 +66,13 @@ type DayGroup = {
   total: number;
 };
 
-function groupByDay(expenses: Expense[], startDate: string): DayGroup[] {
+// 일 합계는 홈과 같이 여행 통화로 환산해 더한다
+function groupByDay(
+  expenses: Expense[],
+  startDate: string,
+  baseCurrency: string,
+  rates: ExchangeRates,
+): DayGroup[] {
   const map = new Map<string, Expense[]>();
   for (const e of expenses) {
     const list = map.get(e.expense_date) ?? [];
@@ -73,7 +85,7 @@ function groupByDay(expenses: Expense[], startDate: string): DayGroup[] {
       date,
       dayIndex: getDayIndex(startDate, date),
       expenses: exps,
-      total: exps.reduce((s, e) => s + e.amount, 0),
+      total: convertExpensesToBaseCurrency(exps, baseCurrency, rates),
     }));
 }
 
@@ -99,6 +111,7 @@ export default function TravelDetailPage() {
 
   const { loading: authLoading } = useAuth();
   const repository = useRepository();
+  const { rates } = useExchangeRates();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [pageLoading, setPageLoading] = useState(true);
@@ -146,13 +159,17 @@ export default function TravelDetailPage() {
     );
   }
 
-  const totalSpent = expenses.reduce((s, e) => s + e.amount, 0);
+  // 지출마다 통화가 다를 수 있어 홈과 같이 여행 통화로 환산해 더한다
+  const effectiveRates = rates ?? FALLBACK_RATES;
+  const totalSpent = convertExpensesToBaseCurrency(expenses, trip.currency, effectiveRates);
   const remaining = trip.total_budget - totalSpent;
   const ratio = trip.total_budget > 0 ? totalSpent / trip.total_budget : 0;
   const pct = Math.round(ratio * 100);
-  const isOver = pct > 100;
+  // 반올림 전 값으로 판단해 남은 금액(빨강)과 소비율 문구가 어긋나지 않게 한다
+  const isOver = ratio > 1;
+  const overPct = Math.max(1, pct - 100);
   const unit = getCurrencyUnit(trip.currency);
-  const dayGroups = groupByDay(expenses, trip.start_date);
+  const dayGroups = groupByDay(expenses, trip.start_date, trip.currency, effectiveRates);
 
   return (
     <div className="relative flex min-h-screen-safe w-full flex-col bg-gray-white pb-21">
@@ -225,7 +242,7 @@ export default function TravelDetailPage() {
                   총 예산 {formatAmount(trip.total_budget)}{unit}
                 </span>
                 <span className={`text-body-s font-medium ${isOver ? "text-danger-50" : "text-gray-60"}`}>
-                  {isOver ? `예산 ${pct - 100}% 초과` : `예산 ${pct}% 사용`}
+                  {isOver ? `예산 ${overPct}% 초과` : `예산 ${pct}% 사용`}
                 </span>
               </div>
               <BudgetProgressBar ratio={ratio} />
@@ -283,7 +300,7 @@ export default function TravelDetailPage() {
                       )}
                     </div>
                     <span className="text-body-m font-medium text-gray-90">
-                      -{formatAmount(expense.amount)}{unit}
+                      -{formatAmount(expense.amount)}{getCurrencyUnit(expense.currency)}
                     </span>
                   </Link>
                 ))}
