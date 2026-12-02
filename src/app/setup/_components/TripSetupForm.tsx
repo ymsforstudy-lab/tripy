@@ -29,12 +29,12 @@ export default function TripSetupForm({ value, onChange }: TripSetupFormProps) {
 
   return (
     <div className="flex flex-col">
-      <section className="flex flex-col gap-3 px-5">
+      <section className="flex flex-col gap-3 px-4">
         <h2 className={LABEL}>여행지</h2>
         <DestinationInput value={value.destination} onChange={(destination) => set({ destination })} />
       </section>
 
-      <section className="mt-6 flex flex-col gap-3 px-5">
+      <section className="mt-6 flex flex-col gap-3 px-4">
         <div className="flex items-center justify-between">
           <h2 className={LABEL}>기간</h2>
           {nights && <span className={SUMMARY}>{nights}</span>}
