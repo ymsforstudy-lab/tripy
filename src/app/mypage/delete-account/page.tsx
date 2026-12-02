@@ -30,9 +30,11 @@ export default function DeleteAccountPage() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        await supabase.from("expenses").delete().eq("trip_id",
-          (await supabase.from("trips").select("id").eq("user_id", user.id)).data?.map(t => t.id) ?? []
-        );
+        const { data: trips } = await supabase.from("trips").select("id").eq("user_id", user.id);
+        const tripIds = trips?.map(t => t.id) ?? [];
+        if (tripIds.length > 0) {
+          await supabase.from("expenses").delete().in("trip_id", tripIds);
+        }
         await supabase.from("trips").delete().eq("user_id", user.id);
         await supabase.from("users").delete().eq("id", user.id);
       }
@@ -107,7 +109,7 @@ export default function DeleteAccountPage() {
 
           {/* 내용 입력 - 직접입력 선택 시에만 표시 */}
           {selectedReason === "직접입력" && (
-            <div className="relative flex h-[98px] w-full flex-col justify-between rounded-xl border border-gray-30 bg-white px-4 pb-2 pt-4">
+            <div className="relative flex h-textarea-reason w-full flex-col justify-between rounded-xl border border-gray-30 bg-white px-4 pb-2 pt-4">
               <textarea
                 value={content}
                 onChange={(e) => setContent(e.target.value.slice(0, MAX_LENGTH))}
