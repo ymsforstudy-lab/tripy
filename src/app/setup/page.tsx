@@ -72,9 +72,9 @@ function CreateTrip() {
           return saveErrorMessage(e);
         }
         await refresh();
-        router.replace("/home");
         return null;
       }}
+      onSaved={() => router.replace("/home")}
     />
   );
 }
@@ -125,9 +125,9 @@ function EditTrip({ tripId, returnTo }: { tripId: string; returnTo: string }) {
           return saveErrorMessage(e);
         }
         await refresh();
-        router.replace(returnTo);
         return null;
       }}
+      onSaved={() => router.replace(returnTo)}
     />
   );
 }
